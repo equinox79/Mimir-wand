@@ -119,7 +119,7 @@ struct Renamer {
     url_input: Entity<TextInput>,
     rule_input: Entity<TextInput>,
     /// Ollama に入っているモデル（取れなければ理由）
-    models: Result<Vec<String>, String>,
+    models: Result<Vec<(String, bool)>, String>,
     /// 右クリックメニューに登録されているか（設定画面を開くときに調べる）
     registered: bool,
     /// 記録の件数（設定画面を開くときに数える）
@@ -261,7 +261,8 @@ impl Renamer {
         cx.spawn(async move |this, cx| {
             let models = task.await;
             this.update(cx, |this, cx| {
-                if let Some(model) = models.ok().and_then(|m| naming::pick_model(&m, &this.settings.model)) {
+                let names = models.map(|m| m.into_iter().map(|(name, _)| name).collect::<Vec<_>>());
+                if let Some(model) = names.ok().and_then(|m| naming::pick_model(&m, &this.settings.model)) {
                     this.message = format!("{} がないので、{} を使います（設定で変えられます）", this.settings.model, model);
                     this.settings.model = model;
                     this.settings.save();

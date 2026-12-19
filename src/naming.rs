@@ -23,14 +23,30 @@ const TEXT_EXTS: &[&str] = &[
 ];
 
 /// Ollama に入っているモデルの名前
-pub fn list_models(url: &str) -> Result<Vec<String>> {
+pub fn list_models(url: &str) -> Result<Vec<(String, bool)>> {
     let resp: serde_json::Value = ureq::get(&format!("{}/api/tags", url.trim_end_matches('/')))
         .timeout(Duration::from_secs(5))
         .call()
         .map_err(|e| anyhow::anyhow!("Ollama に接続できません（{}）", e))?
         .into_json()?;
     let models = resp["models"].as_array().context("モデルの一覧がありません")?;
-    Ok(models.iter().filter_map(|m| m["name"].as_str().map(str::to_string)).collect())
+    Ok(usable(models))
+}
+
+/// 名前を考えられるモデルだけを (名前, 画像を読めるか) で返す。画像を読めるものを前に並べる
+fn usable(models: &[serde_json::Value]) -> Vec<(String, bool)> {
+    let mut list: Vec<(String, bool)> = models
+        .iter()
+        .filter_map(|m| {
+            let name = m["name"].as_str()?.to_string();
+            // 能力を返さない古い Ollama では、絞れないのでそのまま出す
+            let Some(can) = m["capabilities"].as_array() else { return Some((name, true)) };
+            let has = |what: &str| can.iter().any(|c| c.as_str() == Some(what));
+            has("completion").then(|| (name, has("vision")))
+        })
+        .collect();
+    list.sort_by_key(|(_, sees)| !sees);
+    list
 }
 
 fn ext(path: &Path) -> String {
@@ -844,6 +860,16 @@ mod tests {
     #[test]
     fn turns_radicals_into_kanji() {
         assert_eq!(plain_kanji("2026年11\u{2f49}5\u{2f47} 事務\u{2f64}品 ㈱"), "2026年11月5日 事務用品 ㈱");
+    }
+
+    #[test]
+    fn lists_only_usable_models() {
+        let tags = serde_json::json!([
+            { "name": "text", "capabilities": ["completion", "tools"] },
+            { "name": "embed", "capabilities": ["embedding", "vision"] },
+            { "name": "eye", "capabilities": ["completion", "vision"] },
+        ]);
+        assert_eq!(usable(tags.as_array().unwrap()), [("eye".to_string(), true), ("text".to_string(), false)]);
     }
 
     #[test]

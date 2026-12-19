@@ -16,6 +16,10 @@ const LOCAL_NOTICE: &str = "送りたくない方は、この PC の中だけで
 static HERO: std::sync::LazyLock<std::sync::Arc<gpui::Image>> =
     std::sync::LazyLock::new(|| std::sync::Arc::new(gpui::Image::from_bytes(gpui::ImageFormat::Webp, include_bytes!("../assets/hero.webp").to_vec())));
 
+fn ollama_name(model: &str, sees_images: bool) -> String {
+    if sees_images { model.to_string() } else { format!("{model}（文章のみ）") }
+}
+
 fn gb(bytes: u64) -> String {
     format!("{:.1} GB", bytes as f64 / 1e9)
 }
@@ -173,9 +177,12 @@ impl Renamer {
         let mut ollama: Vec<(String, Reader)> = Vec::new();
         if let Ok(models) = &self.models {
             let url = self.settings.ollama_url.clone();
-            ollama.extend(models.iter().map(|m| {
+            ollama.extend(models.iter().map(|(m, sees)| {
                 let reader = Reader::Ollama { model: m.clone(), url: url.clone() };
-                let text = if reader.is_cloud() { format!("{m}（{}）", reader.place()) } else { m.clone() };
+                let mut text = ollama_name(m, *sees);
+                if reader.is_cloud() {
+                    text = format!("{text}（{}）", reader.place());
+                }
                 (text, reader)
             }));
         }
@@ -323,9 +330,9 @@ impl Renamer {
                     Ok(list) => list
                         .iter()
                         .enumerate()
-                        .map(|(n, m)| {
+                        .map(|(n, (m, sees))| {
                             let name = m.clone();
-                            choice(("model", n), m.clone(), *m == s.model)
+                            choice(("model", n), ollama_name(m, *sees), *m == s.model)
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     this.change(cx, |s| s.model = name.clone());
                                     this.retry_failed(cx);
@@ -339,7 +346,7 @@ impl Renamer {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(label("画像を読むには、画像に対応したものを選びます"))
+                    .child(label("「文章のみ」のモデルは、画像やスキャンした書類を読めません"))
                     .child(chips(models))
                     .when(!matches!(&self.models, Ok(list) if !list.is_empty()), |d| {
                         d.child(label("Ollama を https://ollama.com から入れて起動し、ollama pull qwen3.5:9b を実行します"))
