@@ -504,7 +504,7 @@ impl Renamer {
                     .justify_center()
                     .text_color(rgb(muted()))
                     // 文字の邪魔をしないように、薄くする。枠が低いときは絵の方を縮める
-                    .when(item.is_none(), |d| {
+                    .when(item.is_none() && self.settings.show_mascot, |d| {
                         d.child(div().relative().w_full().max_w(px(440.)).h(px(440.)).min_h_0().opacity(if current().is_light { 0.55 } else { 0.4 }).child(page_view(MASCOT.clone(), Vec::new(), false)))
                     })
                     .child(message)

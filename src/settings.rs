@@ -76,6 +76,8 @@ pub struct Settings {
     /// 一括適用で改名する最低の確度（%）
     pub min_score: u8,
     pub always_on_top: bool,
+    /// ファイルを読み込んでいないときに、mimir くんの絵を出す
+    pub show_mascot: bool,
     /// 出した案と決め方を手元に記録する（ルールを育てる材料）
     pub record: bool,
     /// 起動時に新しい版を確かめる（GitHub に接続するので、初期はオフ）
@@ -97,6 +99,7 @@ impl Default for Settings {
             opacity: 72,
             min_score: 70,
             always_on_top: false,
+            show_mascot: true,
             record: true,
             check_updates: false,
         }

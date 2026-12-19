@@ -48,6 +48,32 @@ fn row() -> gpui::Div {
     div().flex().items_center().justify_between().gap_3()
 }
 
+/// 設定の見出しつきの枠
+fn section(heading: &'static str) -> gpui::Div {
+    div()
+        .flex_none()
+        .flex()
+        .flex_col()
+        .gap_3()
+        .p_3()
+        .rounded_lg()
+        .border_1()
+        .border_color(rgba(hairline()))
+        .bg(rgba(veil(0x08)))
+        .child(div().text_size(px(12.)).font_weight(gpui::FontWeight::BOLD).text_color(rgb(muted())).child(heading))
+}
+
+/// 設定の1項目：左に名前と説明、右に操作
+fn item(name: &'static str, note: &'static str, control: impl IntoElement) -> gpui::Div {
+    row()
+        .child(div().flex_1().min_w_0().flex().flex_col().child(name).when(!note.is_empty(), |d| d.child(div().text_size(px(11.)).text_color(rgb(muted())).child(note))))
+        .child(control)
+}
+
+fn toggle(id: &'static str, on: bool) -> gpui::Stateful<gpui::Div> {
+    choice((id, 0), if on { "オン" } else { "オフ" }, on).w(px(56.)).flex().justify_center()
+}
+
 fn chips(items: Vec<AnyElement>) -> gpui::Div {
     // 幅が足りなければ折り返す（min_w_0 がないと、横にはみ出して見切れる）
     div().flex().flex_wrap().min_w_0().gap_2().children(items)
@@ -366,12 +392,11 @@ impl Renamer {
 
     fn menu_row(&self, cx: &mut Context<Self>) -> gpui::Div {
         let text = if self.registered { "登録済み（解除する）" } else { "登録する" };
-        row().child("右クリックメニュー").child(choice(("menu", 0), text, self.registered).on_click(cx.listener(|this, _, _, cx| this.toggle_shell_menu(cx))))
+        item("右クリックメニュー", "ファイルの右クリックから開けるようにします", choice(("menu", 0), text, self.registered).on_click(cx.listener(|this, _, _, cx| this.toggle_shell_menu(cx))))
     }
 
     fn record_toggle(&self, cx: &mut Context<Self>) -> gpui::Stateful<gpui::Div> {
-        let on = self.settings.record;
-        choice(("record", 0), if on { "オン" } else { "オフ" }, on).on_click(cx.listener(|this, _, _, cx| this.change(cx, |s| s.record = !s.record)))
+        toggle("record", self.settings.record).on_click(cx.listener(|this, _, _, cx| this.change(cx, |s| s.record = !s.record)))
     }
 
     fn update_rows(&self, cx: &mut Context<Self>) -> gpui::Div {
@@ -386,12 +411,10 @@ impl Renamer {
         div()
             .flex()
             .flex_col()
-            .gap_2()
-            .child(row().child("更新").child(action))
+            .gap_3()
+            .child(item("更新", concat!("今の版は ", env!("CARGO_PKG_VERSION")), action))
             .when(crate::update::enabled(), |d| {
-                d.child(row().child("起動時に新しい版を確認する（GitHub に接続します）").child(
-                    choice(("update-auto", 0), if auto { "オン" } else { "オフ" }, auto).on_click(cx.listener(|this, _, _, cx| this.change(cx, |s| s.check_updates = !s.check_updates))),
-                ))
+                d.child(item("起動時に新しい版を確認する", "GitHub に接続します", toggle("update-auto", auto).on_click(cx.listener(|this, _, _, cx| this.change(cx, |s| s.check_updates = !s.check_updates)))))
             })
             .when(!self.update_note.is_empty(), |d| d.child(label(self.update_note.clone())))
     }
@@ -420,9 +443,8 @@ impl Renamer {
                 .flex()
                 .flex_col()
                 .gap_3()
-                .child(self.engine_cards(cx))
-                .child(notice())
-                .child(self.model_picker(cx)),
+                .child(section("読み取り方").child(self.engine_cards(cx)).when(s.engine.cloud(), |d| d.child(notice())))
+                .child(section("モデル").child(self.model_picker(cx))),
             Tab::Rules => {
                 let rules = s.rules.iter().enumerate().map(|(n, rule)| {
                     row()
@@ -443,9 +465,12 @@ impl Renamer {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .child(label("名前の付け方を、文章で伝えます。1つずつ短く書くのがおすすめです"))
-                    .child(row().child(div().flex_1().child(self.rule_input.clone())).child(choice(("rule-add", 0), "追加", false).on_click(cx.listener(|this, _, _, cx| this.add_rule(cx)))))
-                    .children(rules)
+                    .child(
+                        section("名前の付け方")
+                            .child(label("文章で伝えます。1つずつ短く書くのがおすすめです"))
+                            .child(row().child(div().flex_1().child(self.rule_input.clone())).child(choice(("rule-add", 0), "追加", false).on_click(cx.listener(|this, _, _, cx| this.add_rule(cx)))))
+                            .children(rules),
+                    )
                     .child(label("ルールは、内蔵モデルと Ollama にだけ伝えます（クラウドには送りません）"))
                     .child(label("効くのは、日付・種類・内容・組織名などの読み取り方です。名前の並び順は変わりません。追加したら「読み直す」で試せます"))
             }
@@ -471,7 +496,8 @@ impl Renamer {
                     })
                     .collect();
                 let opacity = stepper(("op-down", "op-up"), s.opacity, |s, d| s.opacity = (s.opacity as i32 + d).clamp(30, 100) as u8, cx);
-                let on_top = choice(("top", 0), if s.always_on_top { "オン" } else { "オフ" }, s.always_on_top).on_click(cx.listener(|this, _, window, cx| {
+                let mascot = toggle("mascot", s.show_mascot).on_click(cx.listener(|this, _, _, cx| this.change(cx, |s| s.show_mascot = !s.show_mascot)));
+                let on_top = toggle("top", s.always_on_top).on_click(cx.listener(|this, _, window, cx| {
                     this.change(cx, |s| s.always_on_top = !s.always_on_top);
                     settings::set_always_on_top(window, this.settings.always_on_top);
                 }));
@@ -479,9 +505,12 @@ impl Renamer {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .child(row().child("色").child(chips(themes)))
-                    .child(row().child("背景の濃さ").child(opacity))
-                    .child(row().child("常に最前面に表示").child(on_top))
+                    .child(section("色と背景").child(chips(themes)).child(item("背景の濃さ", "", opacity)))
+                    .child(
+                        section("表示")
+                            .child(item("mimir くんを表示", "ファイルを読み込んでいないときの絵です", mascot))
+                            .child(item("常に最前面に表示", "", on_top)),
+                    )
             }
             Tab::App => {
                 let min_score = stepper(("min-down", "min-up"), s.min_score, |s, d| s.min_score = (s.min_score as i32 + d).clamp(0, 100) as u8, cx);
@@ -492,13 +521,23 @@ impl Renamer {
                     .flex()
                     .flex_col()
                     .gap_3()
-                    .child(self.menu_row(cx))
-                    .child(row().child("一括適用する最低の確度").child(min_score))
-                    .child(row().child("決めた内容を記録（この PC の中だけ）").child(div().flex().gap_2().child(clear).child(self.record_toggle(cx))))
-                    .child(row().child("はじめの設定").child(choice(("wizard", 0), "ウィザードをもう一度", false).on_click(cx.listener(|this, _, _, cx| this.open_wizard(cx)))))
-                    .child(self.update_rows(cx))
-                    .child(row().child("ライセンス").child(choice(("licenses", 0), "表示する", false).on_click(cx.listener(|this, _, _, cx| this.show_licenses(cx)))))
-                    .child(label(format!("地名データ: {}", crate::exif::attribution())))
+                    .child(
+                        section("リネーム")
+                            .child(self.menu_row(cx))
+                            .child(item("一括適用する最低の確度", "これより低い案は、まとめて適用しません", min_score)),
+                    )
+                    .child(
+                        section("記録（この PC の中だけ）")
+                            .child(item("決めた内容を記録", "ルールを考える材料になります", self.record_toggle(cx)))
+                            .child(item("記録を消す", "", clear)),
+                    )
+                    .child(
+                        section("このアプリ")
+                            .child(self.update_rows(cx))
+                            .child(item("はじめの設定", "", choice(("wizard", 0), "ウィザードをもう一度", false).on_click(cx.listener(|this, _, _, cx| this.open_wizard(cx)))))
+                            .child(item("ライセンス", "", choice(("licenses", 0), "表示する", false).on_click(cx.listener(|this, _, _, cx| this.show_licenses(cx)))))
+                            .child(label(format!("地名データ: {}", crate::exif::attribution()))),
+                    )
             }
         };
         overlay(
