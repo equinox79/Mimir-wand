@@ -78,6 +78,8 @@ pub struct Settings {
     pub always_on_top: bool,
     /// ファイルを読み込んでいないときに、mimir くんの絵を出す
     pub show_mascot: bool,
+    /// モデルの読み込みにかかった秒数（読み取り方ごと。次の目安に出す）
+    pub load_secs: std::collections::BTreeMap<String, u32>,
     /// 出した案と決め方を手元に記録する（ルールを育てる材料）
     pub record: bool,
     /// 起動時に新しい版を確かめる（GitHub に接続するので、初期はオフ）
@@ -100,6 +102,7 @@ impl Default for Settings {
             min_score: 70,
             always_on_top: false,
             show_mascot: true,
+            load_secs: Default::default(),
             record: true,
             check_updates: false,
         }

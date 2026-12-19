@@ -444,6 +444,45 @@ pub fn ask(stem: &str, content: &Content, reader: &Reader, policy: &Policy) -> R
     Ok(fields)
 }
 
+/// この PC のモデルで、まだ読み込まれていないか（クラウドには読み込みがない）
+pub fn needs_load(reader: &Reader) -> bool {
+    if reader.is_cloud() {
+        return false;
+    }
+    match reader {
+        Reader::Builtin { model } => !crate::builtin::loaded(model),
+        // 確かめられないとき（起動していないなど）は、読み取りの方でエラーを伝える
+        Reader::Ollama { model, url } => ureq::get(&format!("{}/api/ps", url.trim_end_matches('/')))
+            .timeout(Duration::from_secs(3))
+            .call()
+            .ok()
+            .and_then(|r| r.into_json::<serde_json::Value>().ok())
+            .is_some_and(|ps| !listed(&ps, model)),
+        Reader::Claude { .. } | Reader::Agy { .. } => false,
+    }
+}
+
+/// /api/ps の返事に、このモデルがあるか（タグのない名前は :latest と同じ）
+fn listed(ps: &serde_json::Value, model: &str) -> bool {
+    let latest = format!("{model}:latest");
+    ps["models"].as_array().is_some_and(|list| list.iter().filter_map(|m| m["name"].as_str()).any(|n| n == model || n == latest))
+}
+
+/// モデルを読み込む（中身は送らない）
+pub fn load(reader: &Reader) -> Result<()> {
+    match reader {
+        Reader::Builtin { model } => crate::builtin::load(model),
+        Reader::Ollama { model, url } => {
+            // num_ctx が読み取りのときと違うと、もう一度読み込まれる
+            let body = serde_json::json!({ "model": model, "options": { "num_ctx": 8192 } });
+            // 失敗の理由は、続く読み取りで分かる言葉にして出す
+            let _ = ureq::post(&format!("{}/api/generate", url.trim_end_matches('/'))).timeout(Duration::from_secs(300)).send_json(body);
+            Ok(())
+        }
+        Reader::Claude { .. } | Reader::Agy { .. } => Ok(()),
+    }
+}
+
 /// 返事の中の JSON を読む（前後に文章やコードの囲みが付くことがある）
 fn parse_fields(text: &str) -> Result<Fields> {
     let json = match (text.find('{'), text.rfind('}')) {
@@ -805,6 +844,13 @@ mod tests {
     #[test]
     fn turns_radicals_into_kanji() {
         assert_eq!(plain_kanji("2026年11\u{2f49}5\u{2f47} 事務\u{2f64}品 ㈱"), "2026年11月5日 事務用品 ㈱");
+    }
+
+    #[test]
+    fn knows_loaded_models() {
+        let ps = serde_json::json!({ "models": [{ "name": "qwen3.5:9b" }, { "name": "llava:latest" }] });
+        assert!(listed(&ps, "qwen3.5:9b") && listed(&ps, "llava"));
+        assert!(!listed(&ps, "qwen3.5:4b") && !listed(&serde_json::json!({}), "llava"));
     }
 
     #[test]

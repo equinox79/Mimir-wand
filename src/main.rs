@@ -96,6 +96,8 @@ struct Renamer {
     drag: Option<Point<Pixels>>,
     /// 解析のスレッドが動いているか（1件ずつ順に読む）
     busy: bool,
+    /// モデルを読み込んでいる間の、始めた時刻と前回の秒数
+    loading: Option<(std::time::Instant, Option<u32>)>,
     /// 一覧をクリアするたびに増やす。クリア前に始めた解析の結果は捨てる
     generation: u32,
     undo: Vec<(usize, Record)>,
@@ -211,6 +213,7 @@ impl Renamer {
             pan: (0., 0.),
             drag: None,
             busy: false,
+            loading: None,
             generation: 0,
             undo: Vec::new(),
             message: String::new(),
@@ -301,17 +304,45 @@ impl Renamer {
         item.held = None;
         let policy = naming::Policy { rules: self.settings.rules.clone(), allow_sensitive: std::mem::take(&mut item.allow_sensitive) };
         let used = reader.clone();
-        let task = cx.background_executor().spawn(async move {
+        let check = reader.clone();
+        let needs_load = cx.background_executor().spawn(async move { naming::needs_load(&check) });
+        let target = reader.clone();
+        let speed_key = read_by.clone();
+        let reading = async move {
             let content = naming::read_content(&path)?;
             let fields = naming::ask(&stem(&path), &content, &reader, &policy)?;
             let mut candidates = naming::candidates(&fields);
             // 日付と組織名が本文にあるかを確かめる
             checks::verify(&fields, &mut candidates, &stem(&path), &content.text);
             anyhow::Ok((fields, candidates))
-        });
+        };
         let generation = self.generation;
         cx.spawn(async move |this, cx| {
-            let result = task.await;
+            let mut loaded = Ok(());
+            if needs_load.await {
+                let started = std::time::Instant::now();
+                this.update(cx, |this, cx| {
+                    this.loading = Some((started, this.settings.load_secs.get(&speed_key).copied()));
+                    cx.notify();
+                })
+                .ok();
+                loaded = cx.background_executor().spawn(async move { naming::load(&target) }).await;
+                let ok = loaded.is_ok();
+                this.update(cx, |this, cx| {
+                    this.loading = None;
+                    // ウィザードの途中は、設定を保存しない
+                    if ok && this.wizard.is_none() {
+                        this.settings.load_secs.insert(speed_key, started.elapsed().as_secs_f32().ceil() as u32);
+                        this.settings.save();
+                    }
+                    cx.notify();
+                })
+                .ok();
+            }
+            let result = match loaded {
+                Ok(()) => cx.background_executor().spawn(reading).await,
+                Err(e) => Err(e),
+            };
             this.update(cx, |this, cx| {
                 this.busy = false;
                 if this.generation != generation {

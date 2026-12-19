@@ -306,6 +306,17 @@ fn server(model: &'static Model) -> Result<(u16, String)> {
     Ok((port, key))
 }
 
+/// このモデルが、もう読み込まれているか（起動の途中は、まだ）
+pub fn loaded(id: &str) -> bool {
+    let Ok(mut slot) = SERVER.try_lock() else { return false };
+    slot.as_mut().is_some_and(|s| s.id == model(id).id && matches!(s.child.try_wait(), Ok(None)))
+}
+
+/// 読み取る前に、モデルを読み込んでおく
+pub fn load(id: &str) -> Result<()> {
+    server(model(id)).map(|_| ())
+}
+
 /// system の指示で user（と画像）を読ませ、返事の文章を返す
 pub fn ask(id: &str, system: &str, user: &str, image: Option<&[u8]>) -> Result<String> {
     let (port, key) = server(model(id))?;

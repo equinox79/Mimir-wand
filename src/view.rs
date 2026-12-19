@@ -724,6 +724,8 @@ impl Renamer {
         let cards = item.map(|i| self.cards(i, cx)).unwrap_or_default();
         let note = match item.map(|i| &i.state) {
             Some(State::Failed(e)) => Some((e.clone(), bad())),
+            // 読み込みの間は、下の枠で伝える
+            Some(State::Analyzing | State::Waiting) if self.loading.is_some() => None,
             Some(State::Analyzing) => Some(("中身を読んでいます…".to_string(), muted())),
             Some(State::Waiting) => Some(("順番を待っています".to_string(), muted())),
             _ => None,
@@ -776,6 +778,7 @@ impl Renamer {
                         .child(div().flex().child(button("send-anyway", "それでもクラウドに送る", false).text_size(px(12.)).on_click(cx.listener(|this, _, _, cx| this.send_anyway(cx))))),
                 )
             })
+            .when_some(self.loading.filter(|_| item.is_some_and(|i| matches!(i.state, State::Analyzing | State::Waiting))), |d, (started, last)| d.child(loading_box(started, last)))
             .when_some(item.filter(|i| !i.read_by.is_empty()), |d, i| {
                 d.child(div().px_4().pb_2().text_size(px(11.)).text_color(rgb(muted())).child(format!("読み取り: {}", i.read_by)))
             })
@@ -841,4 +844,31 @@ impl Render for Renamer {
             .when(self.settings_open, |d| d.child(self.settings_panel(cx)))
             .when_some(self.wizard, |d, step| d.child(self.wizard_panel(step, cx)))
     }
+}
+
+/// モデルを読み込んでいる間の表示。進み具合は分からないので、かかった秒数と動くバーを出す
+fn loading_box(started: std::time::Instant, last: Option<u32>) -> impl IntoElement {
+    let note = last.map_or("初回は時間がかかることがあります".to_string(), |s| format!("前回は約{s}秒でした"));
+    div()
+        .mx_4()
+        .mb_2()
+        .p_3()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .rounded_lg()
+        .border_1()
+        .border_color(rgba(hairline()))
+        .text_size(px(12.))
+        .child(div().with_animation("loading", Animation::new(Duration::from_millis(1400)).repeat(), move |d, _| {
+            d.child(format!("モデルを読み込んでいます… {}秒", started.elapsed().as_secs()))
+        }))
+        .child(div().h(px(4.)).w_full().relative().overflow_hidden().rounded_full().bg(rgba(veil(0x1a))).child(
+            div().absolute().top_0().h_full().w(gpui::relative(0.3)).rounded_full().bg(rgb(current().accent)).with_animation(
+                "loading-bar",
+                Animation::new(Duration::from_millis(1400)).repeat(),
+                |d, t| d.left(gpui::relative(t * 1.3 - 0.3)),
+            ),
+        ))
+        .child(div().text_color(rgb(muted())).child(note))
 }
