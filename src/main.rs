@@ -993,6 +993,7 @@ fn main() {
         }
     };
     update::clean_up();
+    shell::sync_installed_version();
     application().run(move |cx: &mut App| {
         text_input::bind_keys(cx);
         let bounds = Bounds::centered(None, size(px(1340.), px(780.)), cx);

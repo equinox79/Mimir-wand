@@ -6,6 +6,8 @@ name: release
 on:
   push:
     tags: ["v*"]
+    # このブランチへの push は、公開せずに作成と確認だけ行う
+    branches: [installer]
 
 jobs:
   windows:
@@ -19,6 +21,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check the version matches the tag
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
           $version = $env:GITHUB_REF_NAME.TrimStart('v')
           if (-not (Select-String -Path Cargo.toml -Pattern "^version = `"$([regex]::Escape($version))`"$" -Quiet)) { throw "Cargo.toml の版が $version ではありません" }
@@ -42,6 +45,10 @@ jobs:
           cargo fetch --locked
           npm install --prefix "$env:RUNNER_TEMP\tauri" --no-save --no-package-lock "@tauri-apps/cli@2.12.6"
 
+      - name: Install NSIS
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+
       - name: Test, build, package and sign
         env:
           TAURI_CLI: ${{ runner.temp }}\tauri\node_modules\@tauri-apps\cli\tauri.js
@@ -53,7 +60,21 @@ jobs:
       - name: Verify the package with the app's own updater
         run: cargo test --offline -- --ignored built_release
 
+      - name: Try the installer and the uninstaller
+        run: |
+          $setup = (Get-Item dist\*-setup.exe).FullName
+          $dir = "$env:RUNNER_TEMP\installed"
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Mimir-wand'
+          $p = Start-Process $setup -ArgumentList '/S', "/D=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or -not (Test-Path "$dir\mimir-wand.exe") -or -not (Test-Path $key)) { throw "インストールできていません（$($p.ExitCode)）" }
+          # データは、黙って実行したときは残る
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\mimir-wand" | Out-Null
+          $p = Start-Process "$dir\uninstall.exe" -ArgumentList '/S', "_?=$dir" -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path "$dir\mimir-wand.exe") -or (Test-Path $key)) { throw "アンインストールできていません（$($p.ExitCode)）" }
+          if (-not (Test-Path "$env:LOCALAPPDATA\mimir-wand")) { throw 'データが消えています' }
+
       - name: Publish
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -63,5 +84,6 @@ jobs:
           $notes = "## $version の変更`n`n$changes`n`n" + (Get-Content .github/release-notes.md -Raw)
           Set-Content "$env:RUNNER_TEMP\notes.md" $notes
           $name = "dist/mimir-wand-$version-windows-x64.zip"
-          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" "$name.sig" dist/latest.json --verify-tag --title "Mimir-wand $version" --notes-file "$env:RUNNER_TEMP\notes.md" --latest
+          $setup = "dist/mimir-wand-$version-windows-x64-setup.exe"
+          gh release create $env:GITHUB_REF_NAME $setup "$setup.sha256" $name "$name.sha256" "$name.sig" dist/latest.json --verify-tag --title "Mimir-wand $version" --notes-file "$env:RUNNER_TEMP\notes.md" --latest
           if ($LASTEXITCODE -ne 0) { throw '公開に失敗しました' }

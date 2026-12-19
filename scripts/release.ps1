@@ -34,6 +34,20 @@ Copy-Item docs\images\hero.webp, docs\images\demo.webp "$stage\docs\images"
 Compress-Archive -Path $stage -DestinationPath "dist\$name.zip"
 $hash = (Get-FileHash "dist\$name.zip" -Algorithm SHA256).Hash.ToLower()
 "$hash  $name.zip" | Set-Content "dist\$name.zip.sha256"
+# インストーラー（NSIS があるときだけ。GitHub Actions では必須）
+$makensis = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+if (-not $makensis) { $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+if (Test-Path $makensis) {
+    $setup = "$name-setup.exe"
+    Invoke-Checked { & $makensis -V2 -INPUTCHARSET UTF8 "-DVERSION=$version" "-DSTAGE=$root\$stage" "-DOUT=$root\dist\$setup" installer\mimir-wand.nsi }
+    "$((Get-FileHash "dist\$setup" -Algorithm SHA256).Hash.ToLower())  $setup" | Set-Content "dist\$setup.sha256"
+    "作りました: dist\$setup"
+} elseif ($env:CI) {
+    throw 'NSIS がないので、インストーラーを作れません'
+} else {
+    "NSIS がないので、インストーラーは作りません"
+}
+
 # アプリ内の更新に使う署名と latest.json。秘密鍵はリポジトリの外に置く。
 # TAURI_CLI には tauri.js の場所を指定する（npm の @tauri-apps/cli）
 $key = if ($env:MIMIR_WAND_SIGNING_KEY) { $env:MIMIR_WAND_SIGNING_KEY } else { Join-Path $env:USERPROFILE '.mimir-wand\update.key' }

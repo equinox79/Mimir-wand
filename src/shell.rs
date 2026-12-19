@@ -22,6 +22,15 @@ fn reg(args: &[&str]) -> Result<bool> {
     Ok(command.output().context("reg.exe を実行できません")?.status.success())
 }
 
+/// インストーラーで入れた場合、「インストールされているアプリ」の版番号を今の版に合わせる
+pub fn sync_installed_version() {
+    const UNINSTALL: &str = r"HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Mimir-wand";
+    let installed = std::env::current_exe().ok().is_some_and(|exe| exe.with_file_name("uninstall.exe").is_file());
+    if installed && reg(&["query", UNINSTALL]).unwrap_or(false) {
+        let _ = reg(&["add", UNINSTALL, "/v", "DisplayVersion", "/d", env!("CARGO_PKG_VERSION"), "/f"]);
+    }
+}
+
 /// この exe を右クリックメニューに登録する
 pub fn register() -> Result<()> {
     let exe = std::env::current_exe()?;

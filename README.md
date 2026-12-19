@@ -22,10 +22,9 @@ scan_0042.pdf  →  20261105_請求書_事務用品代.pdf
 
 ## 入手
 
-Windows 11、または Windows 10 バージョン 1903 以降（64bit）。Windows 10 での動作は確かめていません。インストーラーはありません。
-
-1. [最新のリリース](https://github.com/equinox79/Mimir-wand/releases/latest)から `mimir-wand-（版）-windows-x64.zip` をダウンロードします（`Source code` はプログラムの元なので、使いません）。
-2. zip を展開して、フォルダごと**あとで動かさない場所**に置きます。
+Windows 11、または Windows 10 バージョン 1903 以降（64bit）。Windows 10 での動作は確かめていません。
+1. [最新のリリース](https://github.com/equinox79/Mimir-wand/releases/latest)から `mimir-wand-（版）-windows-x64-setup.exe`（インストーラー）をダウンロードします（`Source code` はプログラムの元なので、使いません）。
+2. 実行して、画面に従います。自分のユーザーだけに入り、管理者権限は要りません。インストールせずに使いたい方は、zip を展開して**あとで動かさない場所**に置きます。
 3. 内蔵モデルを使う方は、[Microsoft Visual C++ 再頒布可能パッケージ（x64）](https://aka.ms/vs/17/release/vc_redist.x64.exe)を入れます（入っている PC も多くあります）。
 
 > exe にはコード署名がないため、初回に「Windows によって PC が保護されました」と出ることがあります。「詳細情報」→「実行」で起動できます。zip と一緒に公開している SHA-256 で、ファイルが同じことを確かめられます。
@@ -104,7 +103,7 @@ Word・Excel・PowerPoint（`.docx` `.xlsx` `.pptx`）は、見出し・段落�
 | `%LOCALAPPDATA%\mimir-wand\runtime\`、`models\` | 内蔵モデルと実行ファイル |
 | `%LOCALAPPDATA%\mimir-wand\crash.log` | 異常終了の記録 |
 
-アンインストールするときは、設定で右クリックメニューを解除してから、exe と上のフォルダを削除します。
+アンインストール: インストーラーで入れた場合は、Windows の「設定」→「アプリ」→「インストールされているアプリ」から行います。右クリックの登録は自動で外れ、モデル・設定・履歴を消すかを尋ねます。zip で使っている場合は、設定で右クリックメニューを解除してから、exe と上のフォルダを削除します。
 
 ## ビルド
 

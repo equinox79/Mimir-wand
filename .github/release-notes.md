@@ -1,6 +1,6 @@
 ## 入れ方
 
-Windows 11、または Windows 10 1903 以降（64bit）。zip を展開して、`mimir-wand.exe` を動かさないフォルダに置き、起動してください。インストーラーはありません。内蔵モデルには [Microsoft Visual C++ 再頒布可能パッケージ（x64）](https://aka.ms/vs/17/release/vc_redist.x64.exe) が必要です。`v0.2.0` 以降は、設定の「動作」→「更新を確認」で更新できます。
+Windows 11、または Windows 10 1903 以降（64bit）。`-setup.exe` を実行してください（管理者権限は不要）。インストールせずに使う場合は、zip を展開して、動かさないフォルダに置きます。内蔵モデルには [Microsoft Visual C++ 再頒布可能パッケージ（x64）](https://aka.ms/vs/17/release/vc_redist.x64.exe) が必要です。`v0.2.0` 以降は、設定の「動作」→「更新を確認」で更新できます。
 
 exe にはコード署名がないため、初回に Windows の警告（SmartScreen）が出ることがあります。`.sha256` の値で、ファイルが同じことを確かめられます。
 
