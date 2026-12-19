@@ -60,11 +60,11 @@
   <h1>その「scan_0042.pdf」に、本当の名前を。</h1>
   <p class="lead">右クリックするだけで、ファイルの中身を読んで名前を提案する Windows アプリです。</p>
   <div class="actions">
-    <a class="btn primary" href="https://github.com/equinox79/Mimir-wand/releases">ダウンロード</a>
+    <a class="btn primary" href="https://github.com/equinox79/Mimir-wand/releases/latest">ダウンロード</a>
     <a class="btn" href="https://github.com/equinox79/Mimir-wand">GitHub</a>
     <a class="btn" href="#engines">送り先を確かめる</a>
   </div>
-  <p class="note">Windows 10 / 11（64bit）・無料・MIT ライセンス</p>
+  <p class="note">Windows 11 / 10（64bit）・無料・MIT ライセンス</p>
 
   <div class="example">scan_0042.pdf　→　<b>20261105_請求書_事務用品代.pdf</b></div>
 
@@ -72,7 +72,7 @@
   <img class="demo" src="images/demo.webp" alt="Mimir-wand の動き。ファイルの中身を読み、色で根拠を示しながら名前の案を出し、Enter で改名する" width="1200" height="753">
   <p class="note">実際の画面です。書類の内容は架空のものです。</p>
 
-  <h2>右クリックから使う</h2>
+  <h2>右クリックか、ドラッグ＆ドロップで</h2>
   <div class="card menu-guide">
     <div class="ctx" role="img" aria-label="右クリックメニューのイメージ。「Mimir-wand でリネーム」を選ぶ">
       <div class="file">📄 scan_0042.pdf</div>
@@ -87,8 +87,9 @@
     <div>
       <p>名前を付けたいファイルを選んで、右クリックから <b>Mimir-wand でリネーム</b>。まとめて選んでも、1つの画面に並びます。</p>
       <p><b>Windows 11</b> では、右クリックして「その他のオプションを確認」を押すと出てきます（<b>Shift + F10</b> なら一度で開きます）。</p>
+      <p><b>ドラッグ＆ドロップ</b>でも追加できます。開いている Mimir-wand の画面に、ファイルやフォルダを落とすだけです（フォルダは、すぐ中にあるファイルを読みます）。</p>
       <p><b>登録と解除</b>は、はじめのウィザードか設定画面から。管理者権限は要りません。</p>
-      <p class="note">exe を別のフォルダに移したときは、設定画面から登録し直してください。フォルダの右クリックには出ません。図はイメージです。</p>
+      <p class="note">exe を別のフォルダに移したときは、設定画面から登録し直してください。フォルダは右クリックメニューに出ないので、ドラッグ＆ドロップを使ってください。図はイメージです。</p>
     </div>
   </div>
 
@@ -116,11 +117,13 @@
 
   <h2>はじめ方</h2>
   <ol>
-    <li>zip を展開して、mimir-wand.exe を動かさないフォルダに置きます。</li>
+    <li><a href="https://github.com/equinox79/Mimir-wand/releases/latest">最新のリリース</a>から <b>mimir-wand-（版）-windows-x64.zip</b> をダウンロードします（Source code は使いません）。</li>
+    <li>zip を展開して、フォルダごと、あとで動かさない場所に置きます。</li>
+    <li>内蔵モデルを使う方は、<a href="https://aka.ms/vs/17/release/vc_redist.x64.exe">Microsoft Visual C++ 再頒布可能パッケージ（x64）</a>を入れます（入っている PC も多くあります）。</li>
     <li>起動すると出るウィザードで、読み取り方と右クリックメニューを設定します。</li>
     <li>ファイルを右クリックして「Mimir-wand でリネーム」を選びます。</li>
   </ol>
-  <p class="note" style="text-align:left">コード署名がないため、初回に Windows の警告が出ることがあります。</p>
+  <p class="note" style="text-align:left">コード署名がないため、初回に「Windows によって PC が保護されました」と出ることがあります。「詳細情報」→「実行」で起動できます。更新は、設定の「動作」→「更新を確認」から（署名を確かめて入れ替えます）。v0.1.x からは、アプリを閉じて、同じフォルダに一度だけ上書きしてください。</p>
 
   <h2 id="mimir">mimir くんのこと</h2>
   <div class="card mimir">

@@ -83,12 +83,21 @@ pub struct Inbox {
 
 /// エクスプローラーは選んだファイルの数だけ起動する。
 /// 先に起動したものがあれば paths を渡して None を返す（呼び出し側は終了する）
-pub fn single_instance(paths: &[PathBuf]) -> Result<Option<Inbox>> {
+pub fn single_instance(paths: &[PathBuf], after_update: bool) -> Result<Option<Inbox>> {
     let base = data_dir();
     let dir = base.join("inbox");
     fs::create_dir_all(&dir)?;
     let lock = File::options().create(true).truncate(false).write(true).open(base.join("instance.lock"))?;
-    match lock.try_lock() {
+    let mut locked = lock.try_lock();
+    // 更新して起動し直したときは、前の版が終わるまで待つ
+    for _ in 0..100 {
+        if !after_update || !matches!(locked, Err(fs::TryLockError::WouldBlock)) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+        locked = lock.try_lock();
+    }
+    match locked {
         Ok(()) => {
             let inbox = Inbox { dir, _lock: lock };
             inbox.drop_stale();

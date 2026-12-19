@@ -34,5 +34,19 @@ Copy-Item docs\images\hero.webp, docs\images\demo.webp "$stage\docs\images"
 Compress-Archive -Path $stage -DestinationPath "dist\$name.zip"
 $hash = (Get-FileHash "dist\$name.zip" -Algorithm SHA256).Hash.ToLower()
 "$hash  $name.zip" | Set-Content "dist\$name.zip.sha256"
+# アプリ内の更新に使う署名と latest.json。秘密鍵はリポジトリの外に置く。
+# TAURI_CLI には tauri.js の場所を指定する（npm の @tauri-apps/cli）
+$key = if ($env:MIMIR_WAND_SIGNING_KEY) { $env:MIMIR_WAND_SIGNING_KEY } else { Join-Path $env:USERPROFILE '.mimir-wand\update.key' }
+if ((Get-Content assets\update.pub -Raw) -and (Test-Path $key)) {
+    if (-not $env:TAURI_CLI) { throw 'TAURI_CLI が指定されていません' }
+    # パスワードは、ここで tauri が尋ねる
+    Invoke-Checked { node $env:TAURI_CLI signer sign -f $key "dist\$name.zip" }
+    $signature = (Get-Content "dist\$name.zip.sig" -Raw).Trim()
+    $url = "https://github.com/equinox79/Mimir-wand/releases/download/v$version/$name.zip"
+    @{ version = $version; platforms = @{ 'windows-x86_64' = @{ url = $url; signature = $signature } } } | ConvertTo-Json -Depth 4 | Set-Content dist\latest.json
+    "署名しました: dist\latest.json（zip と一緒にリリースに載せる）"
+} else {
+    "署名していません（公開鍵か秘密鍵がないので、この版はアプリ内の更新に出ません）"
+}
 "作りました: dist\$name.zip"
 "SHA-256: $hash"

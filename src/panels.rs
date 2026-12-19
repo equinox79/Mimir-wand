@@ -374,6 +374,28 @@ impl Renamer {
         choice(("record", 0), if on { "オン" } else { "オフ" }, on).on_click(cx.listener(|this, _, _, cx| this.change(cx, |s| s.record = !s.record)))
     }
 
+    fn update_rows(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let action = if !crate::update::enabled() {
+            choice(("update", 0), "配布ページを開く", false).on_click(cx.listener(|_, _, _, cx| cx.open_url(crate::update::PAGE)))
+        } else if let Some(found) = &self.update {
+            choice(("update", 0), format!("{} に更新して起動し直す", found.version), true).on_click(cx.listener(|this, _, _, cx| this.install_update(cx)))
+        } else {
+            choice(("update", 0), "更新を確認", false).on_click(cx.listener(|this, _, _, cx| this.check_update(false, cx)))
+        };
+        let auto = self.settings.check_updates;
+        div()
+            .flex()
+            .flex_col()
+            .gap_2()
+            .child(row().child("更新").child(action))
+            .when(crate::update::enabled(), |d| {
+                d.child(row().child("起動時に新しい版を確認する（GitHub に接続します）").child(
+                    choice(("update-auto", 0), if auto { "オン" } else { "オフ" }, auto).on_click(cx.listener(|this, _, _, cx| this.change(cx, |s| s.check_updates = !s.check_updates))),
+                ))
+            })
+            .when(!self.update_note.is_empty(), |d| d.child(label(self.update_note.clone())))
+    }
+
     pub(crate) fn settings_panel(&self, cx: &mut Context<Self>) -> impl IntoElement {
         let s = &self.settings;
         let version = label(format!("Mimir-wand {}", env!("CARGO_PKG_VERSION")));
@@ -474,6 +496,7 @@ impl Renamer {
                     .child(row().child("一括適用する最低の確度").child(min_score))
                     .child(row().child("決めた内容を記録（この PC の中だけ）").child(div().flex().gap_2().child(clear).child(self.record_toggle(cx))))
                     .child(row().child("はじめの設定").child(choice(("wizard", 0), "ウィザードをもう一度", false).on_click(cx.listener(|this, _, _, cx| this.open_wizard(cx)))))
+                    .child(self.update_rows(cx))
                     .child(row().child("ライセンス").child(choice(("licenses", 0), "表示する", false).on_click(cx.listener(|this, _, _, cx| this.show_licenses(cx)))))
                     .child(label(format!("地名データ: {}", crate::exif::attribution())))
             }

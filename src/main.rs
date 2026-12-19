@@ -18,6 +18,7 @@ mod settings;
 mod shell;
 mod text_input;
 mod theme;
+mod update;
 mod view;
 
 use std::path::PathBuf;
@@ -123,6 +124,12 @@ struct Renamer {
     records: usize,
     /// 記録を消すボタンを1回押した状態
     confirm_clear: bool,
+    /// 見つかった新しい版
+    update: Option<update::Update>,
+    /// 更新の確認や取得の様子（設定画面に出す）
+    update_note: String,
+    /// 確認か取得の途中
+    updating: bool,
 }
 
 fn file_name(p: &std::path::Path) -> String {
@@ -221,10 +228,16 @@ impl Renamer {
             rule_input,
             models: Ok(Vec::new()),
             registered: false,
+            update: None,
+            update_note: String::new(),
+            updating: false,
             records: 0,
             confirm_clear: false,
         };
         if me.settings.setup_done {
+            if me.settings.check_updates && update::enabled() {
+                me.check_update(true, cx);
+            }
             me.check_model(paths, cx);
         } else {
             // 何で読むかを選ぶまでは、どこにも送らない
@@ -827,6 +840,63 @@ impl Renamer {
         cx.notify();
     }
 
+    /// 新しい版を調べる。起動時の確認（quiet）は、見つかったときだけ知らせる
+    fn check_update(&mut self, quiet: bool, cx: &mut Context<Self>) {
+        if self.updating {
+            return;
+        }
+        self.updating = true;
+        if !quiet {
+            self.update_note = "確認しています…".into();
+        }
+        let task = cx.background_executor().spawn(async move { update::check().map_err(|e| format!("{:#}", e)) });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |this, cx| {
+                this.updating = false;
+                match result {
+                    Ok(Some(found)) => {
+                        this.update_note = format!("新しい版 {} があります", found.version);
+                        if quiet {
+                            this.message = format!("{}（設定の「動作」から更新できます）", this.update_note);
+                        }
+                        this.update = Some(found);
+                    }
+                    Ok(None) if !quiet => this.update_note = "最新の版です".into(),
+                    Err(e) if !quiet => this.update_note = e,
+                    _ => {}
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// 新しい版に入れ替えて、起動し直す
+    fn install_update(&mut self, cx: &mut Context<Self>) {
+        let Some(found) = self.update.clone() else { return };
+        if self.updating || self.download.is_some() {
+            return;
+        }
+        self.updating = true;
+        self.update_note = "取得しています…".into();
+        let task = cx.background_executor().spawn(async move { update::install(&found).map_err(|e| format!("{:#}", e)) });
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |this, cx| {
+                this.updating = false;
+                match result.and_then(|exe| std::process::Command::new(exe).arg("--updated").spawn().map_err(|e| format!("起動し直せません（{e}）"))) {
+                    Ok(_) => cx.quit(),
+                    Err(e) => this.update_note = e,
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+        cx.notify();
+    }
+
     fn toggle_shell_menu(&mut self, cx: &mut Context<Self>) {
         let result = if self.registered { shell::unregister() } else { shell::register() };
         if let Err(e) = result {
@@ -864,7 +934,12 @@ impl Renamer {
 }
 
 fn main() {
-    let paths: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    let mut paths: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
+    // 更新して起動し直したときの印
+    let after_update = paths.first().is_some_and(|p| p.as_os_str() == "--updated");
+    if after_update {
+        paths.remove(0);
+    }
     // 画面のないアプリなので、異常終了の理由はファイルに残す（ファイルの中身は含まない）
     std::panic::set_hook(Box::new(|info| {
         let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("mimir-wand")) else { return };
@@ -886,7 +961,7 @@ fn main() {
         std::process::exit(if result.is_ok() { 0 } else { 1 });
     }
     // すでに開いている窓があれば、そこへ渡して終わる。仕組みが使えないときは単独で開く
-    let inbox = match shell::single_instance(&paths) {
+    let inbox = match shell::single_instance(&paths, after_update) {
         Ok(Some(inbox)) => Some(inbox),
         Ok(None) => return,
         Err(e) => {
@@ -894,6 +969,7 @@ fn main() {
             None
         }
     };
+    update::clean_up();
     application().run(move |cx: &mut App| {
         text_input::bind_keys(cx);
         let bounds = Bounds::centered(None, size(px(1340.), px(780.)), cx);

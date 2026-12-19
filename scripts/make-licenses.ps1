@@ -1,6 +1,8 @@
 # THIRD_PARTY_LICENSES.txt を作り直す。依存を変えたら実行する。
 #   pwsh scripts/make-licenses.ps1
 $ErrorActionPreference = 'Stop'
+# cargo の出力は UTF-8。日本語の端末の初期設定（Shift-JIS）のまま読むと、JSON が壊れる
+[Console]::OutputEncoding = [Text.Encoding]::UTF8
 $root = Split-Path $PSScriptRoot -Parent
 Set-Location $root
 $target = 'x86_64-pc-windows-msvc'

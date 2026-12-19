@@ -1,6 +1,6 @@
 [package]
 name = "mimir-wand"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/equinox79/Mimir-wand"
@@ -24,6 +24,8 @@ unicode-normalization = "0.1"
 encoding_rs = "0.8"
 pdf-extract = "0.7"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# アプリ内の更新で、配布物の署名を確かめる
+minisign-verify = "0.2"
 
 [target.'cfg(windows)'.dependencies]
 # PDF のページを画像にする（プレビューと、文字のないスキャン PDF の読み取り）

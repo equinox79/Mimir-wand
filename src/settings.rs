@@ -78,6 +78,8 @@ pub struct Settings {
     pub always_on_top: bool,
     /// 出した案と決め方を手元に記録する（ルールを育てる材料）
     pub record: bool,
+    /// 起動時に新しい版を確かめる（GitHub に接続するので、初期はオフ）
+    pub check_updates: bool,
 }
 
 impl Default for Settings {
@@ -96,6 +98,7 @@ impl Default for Settings {
             min_score: 70,
             always_on_top: false,
             record: true,
+            check_updates: false,
         }
     }
 }
