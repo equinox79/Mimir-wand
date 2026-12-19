@@ -360,6 +360,15 @@ impl std::fmt::Display for Held {
 impl std::error::Error for Held {}
 
 impl Reader {
+    /// 読み取る場所の呼び方（画面の表示用）
+    pub fn place(&self) -> &'static str {
+        match self {
+            Reader::Ollama { model, .. } if self.is_cloud() && !model.ends_with(":cloud") && !model.ends_with("-cloud") => "外部サーバー",
+            _ if self.is_cloud() => "クラウド",
+            _ => "ローカル",
+        }
+    }
+
     /// 中身がこの PC の外に出るか。Ollama でも、接続先がほかの機械か :cloud のモデルなら外に出る
     pub fn is_cloud(&self) -> bool {
         match self {

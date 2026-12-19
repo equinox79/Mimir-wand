@@ -1,0 +1,67 @@
+name: release
+
+# v* のタグを push すると、テスト → ビルド → 署名 → 公開まで行う。
+# 署名の秘密鍵とパスワードは、リポジトリの Secrets（TAURI_SIGNING_PRIVATE_KEY と
+# TAURI_SIGNING_PRIVATE_KEY_PASSWORD）に置く。
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version matches the tag
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          if (-not (Select-String -Path Cargo.toml -Pattern "^version = `"$([regex]::Escape($version))`"$" -Quiet)) { throw "Cargo.toml の版が $version ではありません" }
+          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## $([regex]::Escape($version))（" -Quiet)) { throw "CHANGELOG.md に $version の項目がありません" }
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: windows-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Fetch dependencies and the signing tool
+        run: |
+          rustup show
+          cargo fetch --locked
+          npm install --prefix "$env:RUNNER_TEMP\tauri" --no-save --no-package-lock "@tauri-apps/cli@2.12.6"
+
+      - name: Test, build, package and sign
+        env:
+          TAURI_CLI: ${{ runner.temp }}\tauri\node_modules\@tauri-apps\cli\tauri.js
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: ./scripts/release.ps1
+
+      # アプリの更新と同じ処理で、署名と中身を確かめてから公開する
+      - name: Verify the package with the app's own updater
+        run: cargo test --offline -- --ignored built_release
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $log = Get-Content CHANGELOG.md -Raw
+          $changes = [regex]::Match($log, "(?ms)^## $([regex]::Escape($version))（[^\n]*\n(.*?)(?=^## |\z)").Groups[1].Value.Trim()
+          $notes = "## $version の変更`n`n$changes`n`n" + (Get-Content .github/release-notes.md -Raw)
+          Set-Content "$env:RUNNER_TEMP\notes.md" $notes
+          $name = "dist/mimir-wand-$version-windows-x64.zip"
+          gh release create $env:GITHUB_REF_NAME $name "$name.sha256" "$name.sig" dist/latest.json --verify-tag --title "Mimir-wand $version" --notes-file "$env:RUNNER_TEMP\notes.md" --latest
+          if ($LASTEXITCODE -ne 0) { throw '公開に失敗しました' }

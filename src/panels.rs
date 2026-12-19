@@ -147,7 +147,7 @@ impl Renamer {
             let url = self.settings.ollama_url.clone();
             ollama.extend(models.iter().map(|m| {
                 let reader = Reader::Ollama { model: m.clone(), url: url.clone() };
-                let text = if reader.is_cloud() { format!("{m}（外に送ります）") } else { m.clone() };
+                let text = if reader.is_cloud() { format!("{m}（{}）", reader.place()) } else { m.clone() };
                 (text, reader)
             }));
         }
@@ -357,7 +357,7 @@ impl Renamer {
                     .flex_col()
                     .gap_2()
                     .child(label("agy のモデル"))
-                    .child(div().id("agy-models").max_h(px(150.)).overflow_y_scroll().child(chips(list)))
+                    .child(div().id("agy-models").max_h(px(240.)).overflow_y_scroll().child(chips(list)))
                     .when_some(self.agy_models.as_ref().err(), |d, e| d.child(div().text_size(px(12.)).text_color(rgb(bad())).child(e.clone())))
                     .child(label("agy はやり取りの履歴を、この PC に保存します（agy conversations で削除できます）"))
             }

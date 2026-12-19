@@ -933,6 +933,31 @@ impl Renamer {
     }
 }
 
+/// 原因の分かっていない異常終了（例外 0x87a、描画の DXGI の番号帯）は Rust の panic にならないので、
+/// 起きた場所を crash.log に残す。例外はそのまま通す
+#[cfg(windows)]
+unsafe extern "system" fn on_exception(info: *mut windows::Win32::System::Diagnostics::Debug::EXCEPTION_POINTERS) -> i32 {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    static LOGGED: AtomicUsize = AtomicUsize::new(0);
+    // SAFETY: Windows が例外の間だけ有効な情報を渡す
+    let record = unsafe { &*(*info).ExceptionRecord };
+    if record.ExceptionCode.0 as u32 == 0x87a && LOGGED.fetch_add(1, Ordering::Relaxed) < 5 {
+        let params = &record.ExceptionInformation[..(record.NumberParameters as usize).min(record.ExceptionInformation.len())];
+        write_crash_log(&format!("exception 0x87a params {params:x?}"));
+    }
+    0 // EXCEPTION_CONTINUE_SEARCH
+}
+
+/// 異常終了の理由を残す（ファイルの中身は含まない）
+fn write_crash_log(what: &str) {
+    let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("mimir-wand")) else { return };
+    let _ = std::fs::create_dir_all(&dir);
+    if let Ok(mut log) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log")) {
+        use std::io::Write;
+        let _ = writeln!(log, "{:?} {}\n{what}\n{}\n", std::time::SystemTime::now(), env!("CARGO_PKG_VERSION"), std::backtrace::Backtrace::force_capture());
+    }
+}
+
 fn main() {
     let mut paths: Vec<PathBuf> = std::env::args_os().skip(1).map(PathBuf::from).collect();
     // 更新して起動し直したときの印
@@ -941,14 +966,12 @@ fn main() {
         paths.remove(0);
     }
     // 画面のないアプリなので、異常終了の理由はファイルに残す（ファイルの中身は含まない）
-    std::panic::set_hook(Box::new(|info| {
-        let Some(dir) = std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("mimir-wand")) else { return };
-        let _ = std::fs::create_dir_all(&dir);
-        if let Ok(mut log) = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("crash.log")) {
-            use std::io::Write;
-            let _ = writeln!(log, "{:?}\n{info}\n{}\n", std::time::SystemTime::now(), std::backtrace::Backtrace::force_capture());
-        }
-    }));
+    std::panic::set_hook(Box::new(|info| write_crash_log(&info.to_string())));
+    #[cfg(windows)]
+    // SAFETY: 渡す関数は、プロセスが終わるまで有効
+    unsafe {
+        windows::Win32::System::Diagnostics::Debug::AddVectoredExceptionHandler(0, Some(on_exception));
+    }
     // agy のツール実行を止めるフックとして呼ばれた
     if paths.first().is_some_and(|p| p.as_os_str() == "--agy-gate") {
         agy::gate();

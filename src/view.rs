@@ -269,7 +269,7 @@ impl Renamer {
                     .cursor_pointer()
                     .hover(|s| s.border_color(rgba(veil(0x4d))))
                     .child(div().size(px(8.)).rounded_full().bg(rgb(if cloud { 0xf59e0b } else { 0x22a34a })))
-                    .child(format!("{}（{}）", self.settings.reader().label(), if cloud { "外に送ります" } else { "ローカル" }))
+                    .child(format!("{}（{}）", self.settings.reader().label(), self.settings.reader().place()))
                     .on_click(cx.listener(|this, _, _, cx| this.open_settings(cx))),
             )
             .child(
