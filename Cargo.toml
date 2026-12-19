@@ -1,0 +1,33 @@
+[package]
+name = "mimir-wand"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/equinox79/Mimir-wand"
+description = "右クリックから起動して、中身を読んでファイル名を提案する"
+
+[dependencies]
+# GPUI は crates.io 版が古いので Zed リポジトリのリビジョンに固定する（gpui-test と同じ版）
+gpui = { git = "https://github.com/zed-industries/zed", rev = "278361180c07efbbe137a99321888c3c5a014aa4" }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "278361180c07efbbe137a99321888c3c5a014aa4" }
+anyhow = "1"
+unicode-segmentation = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+ureq = { version = "2", features = ["json"] }
+base64 = "0.22"
+raw-window-handle = "0.6"
+# 撮影地（緯度経度→市区町村）。通信しない。データは assets/mgc.bin
+mgc = { path = "vendor/mgc" }
+flate2 = "1"
+unicode-normalization = "0.1"
+encoding_rs = "0.8"
+pdf-extract = "0.7"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+# PDF のページを画像にする（プレビューと、文字のないスキャン PDF の読み取り）
+windows = { version = "0.58", features = ["Data_Pdf", "Foundation", "Graphics_Imaging", "Storage", "Storage_Streams", "Win32_Foundation", "Win32_Graphics_Dwm", "Win32_System_JobObjects", "Win32_Security", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+
+[profile.release]
+debug = false

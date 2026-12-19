@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mimir-wand — ファイルの中身から名前を付ける Windows アプリ</title>
+<meta name="description" content="右クリックから、ファイルの中身を読んで名前を提案。AI はこの PC の中で動かせます。無料・オープンソース。">
+<style>
+  :root { --ink:#2b3150; --sub:#646b85; --bg:#f7f8f4; --card:#fff; --line:#e3e6ee; --blue:#4a63d8; --mint:#e4f4e8; --amber:#9a6200; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.8 "Yu Gothic UI","Hiragino Sans",system-ui,sans-serif; }
+  main { max-width:940px; margin:0 auto; padding:0 20px 64px; }
+  img { max-width:100%; height:auto; display:block; }
+  h1 { font-size:clamp(24px,4.5vw,34px); line-height:1.4; margin:28px 0 8px; text-align:center; }
+  h2 { font-size:22px; margin:56px 0 16px; }
+  h3 { font-size:16px; margin:0 0 4px; }
+  p { margin:0 0 12px; }
+  a { color:var(--blue); }
+  .lead { text-align:center; color:var(--sub); }
+  .actions { display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin:20px 0 8px; }
+  .btn { display:inline-block; padding:12px 22px; border-radius:12px; border:1px solid var(--line); background:var(--card); text-decoration:none; font-weight:bold; }
+  .btn.primary { background:var(--blue); border-color:var(--blue); color:#fff; }
+  .note { font-size:13px; color:var(--sub); text-align:center; }
+  .example { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:32px; font-family:Consolas,monospace; text-align:center; overflow-wrap:anywhere; }
+  .example b { background:var(--mint); border-radius:6px; padding:2px 6px; }
+  .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card p { margin:0; color:var(--sub); font-size:14px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); font-size:14px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  .scroll { overflow-x:auto; }
+  .warn { color:var(--amber); font-size:14px; margin-top:12px; }
+  ol { padding-left:22px; }
+  footer { margin-top:56px; border-top:1px solid var(--line); padding-top:16px; font-size:13px; color:var(--sub); }
+</style>
+</head>
+<body>
+<main>
+  <img src="images/hero.webp" alt="Mimir-wand — AI-Powered File Renamer。散らかった書類と写真が、杖の一振りで整った名前になるイラスト" width="1344" height="756">
+
+  <h1>その「scan_0042.pdf」に、本当の名前を。</h1>
+  <p class="lead">右クリックするだけで、ファイルの中身を読んで名前を提案する Windows アプリです。</p>
+  <div class="actions">
+    <a class="btn primary" href="https://github.com/equinox79/Mimir-wand/releases">ダウンロード</a>
+    <a class="btn" href="https://github.com/equinox79/Mimir-wand">GitHub</a>
+    <a class="btn" href="#engines">送り先を確かめる</a>
+  </div>
+  <p class="note">Windows 10 / 11（64bit）・無料・MIT ライセンス</p>
+
+  <div class="example">scan_0042.pdf　→　<b>20261105_株式会社あおば商事_領収書.pdf</b></div>
+
+  <h2>できること</h2>
+  <div class="grid">
+    <div class="card"><h3>中身で名付ける</h3><p>PDF・画像・Office・テキスト・圧縮ファイルを読み、日付・組織名・種類・題名から案を3つ出します。</p></div>
+    <div class="card"><h3>最後は自分で決める</h3><p>選んで Enter を押すまで、何も変わりません。Ctrl+Z で戻せます。</p></div>
+    <div class="card"><h3>写真は撮影日と場所で</h3><p>撮影地は同梱のデータで調べます（日本・アジア・オセアニアなど）。通信しません。</p></div>
+    <div class="card"><h3>自分のルールを足せる</h3><p>「領収書の日付は支払った日にする」と文章で書くだけです（ローカルモデル向け）。</p></div>
+    <div class="card"><h3>怪しい日付は知らせる</h3><p>案の日付や組織名が本文にないときは、確度を下げて表示します。</p></div>
+    <div class="card"><h3>右クリックから一瞬で</h3><p>常駐しません。使うときだけ開いて、終われば閉じます。</p></div>
+  </div>
+
+  <h2 id="engines">あなたのファイルは、どこへ行く？</h2>
+  <div class="scroll">
+  <table>
+    <tr><th>読み取り方</th><th>中身の送り先</th><th>用意するもの</th></tr>
+    <tr><td>内蔵モデル</td><td>どこにも送らない</td><td>アプリからダウンロード（約3.4GB〜）</td></tr>
+    <tr><td>Ollama</td><td>この PC の中 ※</td><td>Ollama とモデル</td></tr>
+    <tr><td>Claude CLI</td><td>Anthropic</td><td>サインインと利用枠</td></tr>
+    <tr><td>agy</td><td>Google など</td><td>サインインと利用枠</td></tr>
+  </table>
+  </div>
+  <p class="warn">Claude や agy を使うと、ご自身の利用枠（トークン）を消費し、ファイル名・本文・画像が各ベンダーに送られます。送りたくない方は、ローカルモデルを使ってください。<br>※ Ollama の接続先をほかの機械にした場合や、:cloud のモデルを選んだ場合は、外に送られます。</p>
+
+  <h2>はじめ方</h2>
+  <ol>
+    <li>zip を展開して、mimir-wand.exe を動かさないフォルダに置きます。</li>
+    <li>起動すると出るウィザードで、読み取り方と右クリックメニューを設定します。</li>
+    <li>ファイルを右クリックして「Mimir-wand でリネーム」を選びます。</li>
+  </ol>
+  <p class="note" style="text-align:left">コード署名がないため、初回に Windows の警告が出ることがあります。</p>
+
+  <footer>地名データ: 国土数値情報（行政区域データ）（国土交通省）を加工して作成。日本以外は © OpenStreetMap contributors（ODbL）。</footer>
+</main>
+</body>
+</html>

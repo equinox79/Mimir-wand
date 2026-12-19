@@ -1,0 +1,38 @@
+# 配布用の zip を dist\ に作る。  pwsh scripts/release.ps1
+# テスト → ライセンス表記の作り直し → 手元のパスを含めないビルド → zip と SHA-256
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+Set-Location $root
+
+function Invoke-Checked([scriptblock]$command) {
+    & $command
+    if ($LASTEXITCODE -ne 0) { throw "失敗しました: $command" }
+}
+
+$version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+Invoke-Checked { cargo test --offline }
+Invoke-Checked { pwsh -NoProfile -File scripts/make-licenses.ps1 }
+
+# exe の中に、ビルドした人のフォルダ名が残らないようにする。
+# RUSTFLAGS を使うと .cargo/config.toml の指定が無効になるので、crt-static もここで指定する
+$cargoHome = if ($env:CARGO_HOME) { $env:CARGO_HOME } else { Join-Path $env:USERPROFILE '.cargo' }
+$flags = @('-C', 'target-feature=+crt-static', "--remap-path-prefix=$cargoHome=cargo", "--remap-path-prefix=$root=mimir-wand", "--remap-path-prefix=$env:USERPROFILE=home")
+$env:CARGO_ENCODED_RUSTFLAGS = $flags -join [char]0x1f
+Invoke-Checked { cargo build --release --offline --target-dir target\dist }
+Remove-Item Env:CARGO_ENCODED_RUSTFLAGS
+
+$exe = 'target\dist\release\mimir-wand.exe'
+$bytes = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($exe))
+if ($bytes.Contains($env:USERPROFILE)) { Write-Warning "exe に $env:USERPROFILE が残っています" }
+
+$name = "mimir-wand-$version-windows-x64"
+$stage = "dist\$name"
+if (Test-Path dist) { Remove-Item -LiteralPath dist -Recurse -Force }
+New-Item -ItemType Directory -Force "$stage\docs\images" | Out-Null
+Copy-Item $exe, README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_LICENSES.txt $stage
+Copy-Item docs\images\hero.webp "$stage\docs\images"
+Compress-Archive -Path $stage -DestinationPath "dist\$name.zip"
+$hash = (Get-FileHash "dist\$name.zip" -Algorithm SHA256).Hash.ToLower()
+"$hash  $name.zip" | Set-Content "dist\$name.zip.sha256"
+"作りました: dist\$name.zip"
+"SHA-256: $hash"

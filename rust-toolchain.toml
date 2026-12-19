@@ -1,0 +1,4 @@
+[toolchain]
+# Zed の rust-toolchain.toml に合わせる
+channel = "1.100.0"
+profile = "minimal"

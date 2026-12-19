@@ -1,0 +1,9 @@
+# mgc（micro geo coder）の crates/mgc を写したもの（読み取りライブラリだけ）
+[package]
+name = "mgc"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+memmap2 = "0.9"
