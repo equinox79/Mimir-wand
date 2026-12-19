@@ -151,12 +151,16 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mimir-wand-arc-{}", std::process::id()));
         let src = dir.join("src");
         std::fs::create_dir_all(&src).unwrap();
-        std::fs::write(src.join("見積書_2026年11月.txt"), "x").unwrap();
-        for (file, flag) in [("束.tar", "-cf"), ("束.tar.gz", "-czf"), ("束.tar.bz2", "-cjf")] {
-            let ok = Command::new(tar_program()).arg(flag).arg(dir.join(file)).arg("-C").arg(&src).arg(".").status().unwrap().success();
+        // tar.exe は名前を OS の文字コードで扱うので、英語の Windows（GitHub Actions）では ASCII の名前で試す
+        let ascii = std::env::var_os("CI").is_some();
+        let (inner, base) = if ascii { ("estimate_2026-11.txt", "bundle") } else { ("見積書_2026年11月.txt", "束") };
+        std::fs::write(src.join(inner), "x").unwrap();
+        for (ext, flag) in [("tar", "-cf"), ("tar.gz", "-czf"), ("tar.bz2", "-cjf")] {
+            let file = format!("{base}.{ext}");
+            let ok = Command::new(tar_program()).arg(flag).arg(dir.join(&file)).arg("-C").arg(&src).arg(".").status().unwrap().success();
             assert!(ok);
-            let text = describe(&dir.join(file)).unwrap();
-            assert!(text.contains("全 1 件") && text.contains("見積書_2026年11月.txt"), "{file}: {text}");
+            let text = describe(&dir.join(&file)).unwrap();
+            assert!(text.contains("全 1 件") && text.contains(inner), "{file}: {text}");
         }
         // zip（中身なしの項目でよい）
         let mut zip = zip::ZipWriter::new(File::create(dir.join("a.zip")).unwrap());
