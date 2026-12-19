@@ -55,11 +55,11 @@ VIAddVersionKey /LANG=0 "LegalCopyright" "MIT License"
 ; 動いている間は exe を書き換えられない。勝手には止めず、閉じてもらう
 !macro WaitUntilClosed
   ${If} ${FileExists} "$INSTDIR\${EXE}"
-    retry_${__LINE__}:
+    retry:
     ClearErrors
     FileOpen $0 "$INSTDIR\${EXE}" a
     ${If} ${Errors}
-      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Mimir-wand を閉じてから「再試行」を押してください。" /SD IDCANCEL IDRETRY retry_${__LINE__}
+      MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Mimir-wand を閉じてから「再試行」を押してください。" /SD IDCANCEL IDRETRY retry
       Abort
     ${EndIf}
     FileClose $0
