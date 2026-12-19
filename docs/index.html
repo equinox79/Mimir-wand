@@ -23,6 +23,7 @@
   .note { font-size:13px; color:var(--sub); text-align:center; }
   .example { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:32px; font-family:Consolas,monospace; text-align:center; overflow-wrap:anywhere; }
   .example b { background:var(--mint); border-radius:6px; padding:2px 6px; }
+  .demo { border-radius:14px; border:1px solid var(--line); }
   .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; }
   .card p { margin:0; color:var(--sub); font-size:14px; }
@@ -31,6 +32,15 @@
   .scroll { overflow-x:auto; }
   .warn { color:var(--amber); font-size:14px; margin-top:12px; }
   ol { padding-left:22px; }
+  .mimir { display:flex; gap:24px; align-items:center; }
+  .mimir img { flex:none; width:220px; }
+  .mimir p { color:var(--ink); font-size:15px; margin:0 0 10px; }
+  .mimir .catch { font-size:19px; font-weight:bold; }
+  .profile { display:grid; grid-template-columns:6.5em 1fr; gap:4px 12px; margin:0 0 14px; font-size:15px; }
+  .profile dt { color:var(--sub); font-size:13px; }
+  .profile dd { margin:0; }
+  .mimir p.origin { font-size:13px; color:var(--sub); margin:0; border-top:1px dashed var(--line); padding-top:10px; }
+  @media (max-width:640px) { .mimir { flex-direction:column; } }
   footer { margin-top:56px; border-top:1px solid var(--line); padding-top:16px; font-size:13px; color:var(--sub); }
 </style>
 </head>
@@ -47,7 +57,11 @@
   </div>
   <p class="note">Windows 10 / 11（64bit）・無料・MIT ライセンス</p>
 
-  <div class="example">scan_0042.pdf　→　<b>20261105_株式会社あおば商事_領収書.pdf</b></div>
+  <div class="example">scan_0042.pdf　→　<b>20261105_請求書_事務用品代.pdf</b></div>
+
+  <h2>動いているところ</h2>
+  <img class="demo" src="images/demo.webp" alt="Mimir-wand の動き。ファイルの中身を読み、色で根拠を示しながら名前の案を出し、Enter で改名する" width="1200" height="753">
+  <p class="note">実際の画面です。書類の内容は架空のものです。</p>
 
   <h2>できること</h2>
   <div class="grid">
@@ -79,7 +93,31 @@
   </ol>
   <p class="note" style="text-align:left">コード署名がないため、初回に Windows の警告が出ることがあります。</p>
 
-  <footer>地名データ: 国土数値情報（行政区域データ）（国土交通省）を加工して作成。日本以外は © OpenStreetMap contributors（ODbL）。</footer>
+  <h2 id="mimir">mimir くんのこと</h2>
+  <div class="card mimir">
+    <img src="images/mimir.webp" alt="mimir くん。白い髪とひげ、小さな角があり、星の付いた杖を持っています" width="220" height="220">
+    <div>
+      <p class="catch">「ふむ。……これは領収書じゃな」</p>
+      <dl class="profile">
+        <dt>しごと</dt><dd>ファイルの名付け係</dd>
+        <dt>とし</dt><dd>知恵の泉が湧いたころから数えて、途中でやめた</dd>
+        <dt>すみか</dt><dd>あなたの PC の中（内蔵モデルのときは、外出しません）</dd>
+        <dt>好きなもの</dt><dd>日付がきちんと書いてある書類</dd>
+        <dt>苦手なもの</dt><dd>「最終版_修正_本当の最終版(2).docx」</dd>
+        <dt>特技</dt><dd>写真の撮影地を言い当てる（写真に記録が残っていれば）</dd>
+        <dt>弱点</dt><dd>たまに読み違える。なので、案は3つ出す</dd>
+        <dt>角</dt><dd>本人いわく「アンテナではない」</dd>
+        <dt>信条</dt><dd>名前を決めるのは、持ち主じゃ</dd>
+      </dl>
+      <p class="origin">名前のもとは、北欧神話の<b>ミーミル（Mimir）</b>。知恵の泉を守る賢者で、主神オーディンは片目を差し出して、その泉の水を飲ませてもらいました。手に持つ<b>杖（wand）</b>は、「scan_0042」を中身の分かる名前に変えるためのものです。</p>
+    </div>
+  </div>
+  <footer>
+    <p>撮影地の地名データ（どちらも境界を簡略化して同梱しています）</p>
+    <p>日本: <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html">「国土数値情報（行政区域データ）」（国土交通省）</a>を加工して作成（<a href="https://creativecommons.org/licenses/by/4.0/deed.ja">CC BY 4.0</a>）<br>
+    アジア・ロシア極東・オセアニア（日本を除く）: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>（<a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a>）</p>
+    <p>アプリ本体は MIT ライセンスです。地名データには上のライセンスが適用されます。使っているライブラリの表記は、zip の <a href="https://github.com/equinox79/Mimir-wand/blob/main/THIRD_PARTY_LICENSES.txt">THIRD_PARTY_LICENSES.txt</a> にあります。</p>
+  </footer>
 </main>
 </body>
 </html>

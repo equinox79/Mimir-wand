@@ -49,7 +49,7 @@ $mit = ((Get-Content LICENSE -Raw) -replace "`r`n", "`n") -replace '(?s)^.*?(?=P
 $sep = '=' * 78
 $out = [System.Text.StringBuilder]::new()
 [void]$out.AppendLine("Mimir-wand が使っているソフトウェアとデータのライセンス表記`n")
-[void]$out.AppendLine("$sep`n撮影地の市区町村データ`n$sep`n国土数値情報（行政区域データ）（国土交通省）を加工して作成`nhttps://nlftp.mlit.go.jp/ksj/`n")
+[void]$out.AppendLine("$sep`n撮影地の市区町村データ`n$sep`n日本:`n「国土数値情報（行政区域データ）」（国土交通省）を加工して作成（CC BY 4.0）`nhttps://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html`nhttps://creativecommons.org/licenses/by/4.0/`n`nアジア・ロシア極東・オセアニア（日本を除く）:`n© OpenStreetMap contributors。このデータは Open Database License (ODbL) 1.0 で提供します。`nhttps://www.openstreetmap.org/copyright`nhttps://opendatacommons.org/licenses/odbl/1-0/`n`n加工内容: 境界の抽出、形の簡略化、座標の丸め、検索用の索引の付与`n")
 [void]$out.AppendLine("$sep`nライブラリの一覧（$($packages.Count) 個）`n$sep")
 foreach ($pkg in $packages) {
     [void]$out.AppendLine("$($pkg.name) $($pkg.version) — $($pkg.license)$(if ($pkg.repository) { " — $($pkg.repository)" })")

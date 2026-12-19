@@ -6,8 +6,12 @@
 エクスプローラーで右クリックして、提案から選んで Enter を押すだけ。AI はこの PC の中で動かせます。
 
 ```
-scan_0042.pdf  →  20261105_株式会社あおば商事_領収書.pdf
+scan_0042.pdf  →  20261105_請求書_事務用品代.pdf
 ```
+
+![Mimir-wand の動き。ファイルの中身を読み、色で根拠を示しながら名前の案を出し、Enter で改名する](docs/images/demo.webp)
+
+画面は実際のもの、書類の内容は架空です。
 
 - **中身で名付けます** — PDF・画像・Office・テキストを読み、日付・組織名・種類・題名から案を3つ出します
 - **写真は撮影日と撮影地で** — 撮影地は、通信せずに調べます（日本は市区町村、アジア・ロシア極東・オセアニアは州や都市）
@@ -106,4 +110,9 @@ pwsh scripts/release.ps1
 
 [MIT License](LICENSE)。使っているライブラリの表記は [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt) にあり、設定画面からも開けます。
 
-地名データ: 日本は国土数値情報（行政区域データ）（国土交通省）を加工して作成。日本以外は © OpenStreetMap contributors（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）。詳細は [vendor/mgc/NOTICE.md](vendor/mgc/NOTICE.md)。
+地名データ（撮影地。境界を簡略化して同梱しています）:
+
+- 日本: [「国土数値情報（行政区域データ）」（国土交通省）](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html)を加工して作成（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.ja)）
+- アジア・ロシア極東・オセアニア（日本を除く）: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）
+
+MIT ライセンスが適用されるのはプログラムです。`assets/mgc.bin` は CC BY 4.0、`assets/osm/` のデータは ODbL 1.0 です。詳細は [NOTICE](https://github.com/equinox79/Mimir-wand/blob/main/vendor/mgc/NOTICE.md)。

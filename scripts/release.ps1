@@ -30,7 +30,7 @@ $stage = "dist\$name"
 if (Test-Path dist) { Remove-Item -LiteralPath dist -Recurse -Force }
 New-Item -ItemType Directory -Force "$stage\docs\images" | Out-Null
 Copy-Item $exe, README.md, CHANGELOG.md, LICENSE, THIRD_PARTY_LICENSES.txt $stage
-Copy-Item docs\images\hero.webp "$stage\docs\images"
+Copy-Item docs\images\hero.webp, docs\images\demo.webp "$stage\docs\images"
 Compress-Archive -Path $stage -DestinationPath "dist\$name.zip"
 $hash = (Get-FileHash "dist\$name.zip" -Algorithm SHA256).Hash.ToLower()
 "$hash  $name.zip" | Set-Content "dist\$name.zip.sha256"
