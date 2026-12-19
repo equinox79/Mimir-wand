@@ -249,7 +249,8 @@ impl Renamer {
                     .pl_4()
                     .gap_2()
                     .child(img(LOGO.clone()).size(px(26.)))
-                    .child(div().text_size(px(16.)).font_weight(gpui::FontWeight::BOLD).child("Mimir-wand")),
+                    .child(div().text_size(px(16.)).font_weight(gpui::FontWeight::BOLD).child("Mimir-wand"))
+                    .child(div().text_size(px(11.)).text_color(rgb(crate::theme::muted())).child(concat!("v", env!("CARGO_PKG_VERSION")))),
             )
             .child(drag().flex_1())
             // 読み取り先は、歯車のすぐ左に置く
