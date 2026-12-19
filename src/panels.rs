@@ -25,6 +25,7 @@ fn label(text: impl Into<gpui::SharedString>) -> gpui::Div {
 }
 
 fn choice(id: (&'static str, usize), text: impl Into<gpui::SharedString>, on: bool) -> gpui::Stateful<gpui::Div> {
+    let text: gpui::SharedString = text.into();
     div()
         .id(id)
         .px_3()
@@ -41,7 +42,8 @@ fn choice(id: (&'static str, usize), text: impl Into<gpui::SharedString>, on: bo
         }))
         .cursor_pointer()
         .hover(|s| s.opacity(0.85))
-        .child(text.into())
+        // 中身を後から足すときは、空の行を作らない
+        .when(!text.is_empty(), |d| d.child(text))
 }
 
 fn row() -> gpui::Div {
@@ -337,7 +339,7 @@ impl Renamer {
                     .flex()
                     .flex_col()
                     .gap_2()
-                    .child(label("モデル（画像を読むには、画像に対応したもの）"))
+                    .child(label("画像を読むには、画像に対応したものを選びます"))
                     .child(chips(models))
                     .when(!matches!(&self.models, Ok(list) if !list.is_empty()), |d| {
                         d.child(label("Ollama を https://ollama.com から入れて起動し、ollama pull qwen3.5:9b を実行します"))
@@ -528,8 +530,7 @@ impl Renamer {
                     )
                     .child(
                         section("記録（この PC の中だけ）")
-                            .child(item("決めた内容を記録", "ルールを考える材料になります", self.record_toggle(cx)))
-                            .child(item("記録を消す", "", clear)),
+                            .child(item("決めた内容を記録", "ルールを考える材料になります", div().flex().gap_2().child(clear).child(self.record_toggle(cx)))),
                     )
                     .child(
                         section("このアプリ")
